@@ -12,4 +12,5 @@ type Code struct {
 	Code        string    `gorm:"not null"`
 	ExpiresAt   time.Time `gorm:"not null"`
 	Attempts    int       `gorm:"default:0"`
+	SessionID   string    `gorm:"uniqueIndex;not null"`
 }

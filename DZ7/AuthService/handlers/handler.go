@@ -13,15 +13,11 @@ type AuthHandler struct {
 	JWT        *jwt.JWT
 }
 type RegisterRequest struct {
-	Phone string
-}
-type VerifyRequest struct {
-	Phone string
-	Code  string
+	Phone string `json:"phone" validate:"required"`
 }
 type LoginRequest struct {
-	Phone string
-	Code  string
+	SessionID string `json:"sessionId" validate:"required"`
+	Code      int    `json:"code" validate:"required"`
 }
 
 func NewAuthHandler(codeClient *external.CodeClient, jwt *jwt.JWT) *AuthHandler {
@@ -36,12 +32,12 @@ func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	err = h.CodeClient.Generate(req.Phone)
+	sessionID, err := h.CodeClient.Generate(req.Phone)
 	if err != nil {
 		res.Json(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	res.Json(w, "Code was sended", http.StatusOK)
+	res.Json(w, map[string]string{"sessionId": sessionID}, http.StatusOK)
 }
 
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
@@ -49,15 +45,23 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		return
 	}
-	err = h.CodeClient.Verify(req.Phone, req.Code)
+	phone, err := h.CodeClient.Verify(req.SessionID, req.Code)
 	if err != nil {
 		res.Json(w, err.Error(), http.StatusUnauthorized)
 		return
 	}
-	token, err := h.JWT.Create(req.Phone)
+	token, err := h.JWT.Create(phone)
 	if err != nil {
 		res.Json(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	res.Json(w, map[string]string{"token": token}, http.StatusOK)
+}
+func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
+	phone, ok := r.Context().Value("phone").(string)
+	if !ok {
+		res.Json(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	res.Json(w, map[string]string{"phone": phone}, http.StatusOK)
 }

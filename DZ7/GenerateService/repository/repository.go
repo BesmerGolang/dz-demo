@@ -17,11 +17,12 @@ func NewCodeRepo(database *gorm.DB) *CodeRepo {
 	}
 }
 
-func (r *CodeRepo) SaveCode(phone, code string, expiresAt time.Time) error {
+func (r *CodeRepo) SaveCode(phone, code, sessionId string, expiresAt time.Time) error {
 	newCode := models.Code{
 		PhoneNumber: phone,
 		Code:        code,
 		ExpiresAt:   expiresAt,
+		SessionID:   sessionId,
 	}
 	result := r.db.Create(&newCode)
 	if result.Error != nil {
@@ -37,9 +38,9 @@ func (r *CodeRepo) GetAll() ([]models.Code, error) {
 	}
 	return codes, nil
 }
-func (r *CodeRepo) GetByPhone(phone string) (*models.Code, error) {
+func (r *CodeRepo) GetBySessionID(sessionID string) (*models.Code, error) {
 	var code models.Code
-	result := r.db.Where(&models.Code{PhoneNumber: phone}).Order("id desc").First(&code)
+	result := r.db.Where("session_id = ?", sessionID).First(&code)
 	if result.Error != nil {
 		return nil, result.Error
 	}

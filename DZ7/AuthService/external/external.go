@@ -18,17 +18,17 @@ func NewCodeClient(url, apikey string) *CodeClient {
 	return &CodeClient{URL: url, APIKey: apikey}
 }
 
-func (c *CodeClient) Generate(phone string) error {
+func (c *CodeClient) Generate(phone string) (string, error) {
 	reqBody := map[string]string{"phone": phone}
 	jsonBody, err := json.Marshal(reqBody)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	url := fmt.Sprintf("%s/internal/code/generate", c.URL)
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -36,26 +36,33 @@ func (c *CodeClient) Generate(phone string) error {
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("Bad status %d", resp.StatusCode)
+		return "", fmt.Errorf("Bad status %d", resp.StatusCode)
 	}
-	return nil
+	var resBody struct {
+		SessionID string `json:"sessionId"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&resBody); err != nil {
+		return "", err
+	}
+
+	return resBody.SessionID, nil
 }
-func (c *CodeClient) Verify(phone, code string) error {
-	reqBody := map[string]string{"phone": phone, "code": code}
+func (c *CodeClient) Verify(sessionID string, code int) (string, error) {
+	reqBody := map[string]interface{}{"sessionId": sessionID, "code": code}
 	jsonBody, err := json.Marshal(reqBody)
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	url := fmt.Sprintf("%s/internal/code/verify", c.URL)
 	req, err := http.NewRequest("POST", url, bytes.NewBuffer(jsonBody))
 	if err != nil {
-		return err
+		return "", err
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -63,13 +70,21 @@ func (c *CodeClient) Verify(phone, code string) error {
 
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return err
+		return "", err
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		bodyBytes, _ := io.ReadAll(resp.Body)
-		return errors.New(string(bodyBytes))
+		return "", errors.New(string(bodyBytes))
 	}
-	return nil
+
+	var resBody struct {
+		Phone string `json:"phone"`
+	}
+	if err := json.NewDecoder(resp.Body).Decode(&resBody); err != nil {
+		return "", err
+	}
+
+	return resBody.Phone, nil
 }

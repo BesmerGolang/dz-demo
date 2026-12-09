@@ -3,6 +3,7 @@ package main
 import (
 	"dz7/AuthService/external"
 	"dz7/AuthService/handlers"
+	"dz7/AuthService/middleware"
 	"dz7/pkg/jwt"
 	"fmt"
 	"log"
@@ -26,7 +27,8 @@ func main() {
 	router := http.NewServeMux()
 	router.HandleFunc("/auth/register", authHandler.Register)
 	router.HandleFunc("/auth/login", authHandler.Login)
-
+	meHandler := http.HandlerFunc(authHandler.Me)
+	router.Handle("/auth/me", middleware.AuthMiddleware(jwt)(meHandler))
 	server := http.Server{
 		Addr:    ":8081",
 		Handler: router,
