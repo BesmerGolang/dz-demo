@@ -1,0 +1,36 @@
+package config
+
+import (
+	"os"
+
+	"github.com/joho/godotenv"
+)
+
+type AuthConfig struct {
+	DSN            string
+	JWT            string
+	CodeServiceURL string
+}
+type CodeConfig struct {
+	DSN    string
+	APIKey string
+}
+
+func LoadAuthConfig() *AuthConfig {
+	_ = godotenv.Load()
+
+	return &AuthConfig{
+		DSN:            os.Getenv("AUTH_DSN"),
+		JWT:            os.Getenv("JWT"),
+		CodeServiceURL: "http://localhost:8082",
+	}
+}
+
+func LoadCodeConfig() *CodeConfig {
+	_ = godotenv.Load()
+
+	return &CodeConfig{
+		DSN:    os.Getenv("CODE_DSN"),
+		APIKey: os.Getenv("API_KEY"),
+	}
+}
