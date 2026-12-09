@@ -31,7 +31,7 @@ func (s *CodeService) Generate(phone string) (string, error) {
 	newCode := fmt.Sprintf("%04d", mathrand.IntN(10000))
 	sessionID, err := GenerateSessionID()
 	expiresAt := time.Now().Add(5 * time.Minute)
-	err = s.repo.SaveCode(sessionID, phone, newCode, expiresAt)
+	err = s.repo.SaveCode(phone, newCode, sessionID, expiresAt)
 	if err != nil {
 		log.Println("error to save code")
 		return "", err
