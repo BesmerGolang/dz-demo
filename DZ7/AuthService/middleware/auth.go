@@ -7,6 +7,10 @@ import (
 	"strings"
 )
 
+type ctxKey string
+
+const PhoneKey ctxKey = "phone"
+
 func AuthMiddleware(jwtManager *jwt.JWT) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -23,7 +27,7 @@ func AuthMiddleware(jwtManager *jwt.JWT) func(http.Handler) http.Handler {
 				return
 			}
 
-			ctx := context.WithValue(r.Context(), "phone", phone)
+			ctx := context.WithValue(r.Context(), PhoneKey, phone)
 			next.ServeHTTP(w, r.WithContext(ctx))
 		})
 	}

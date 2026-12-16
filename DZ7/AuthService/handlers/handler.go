@@ -2,6 +2,7 @@ package handlers
 
 import (
 	"dz7/AuthService/external"
+	"dz7/AuthService/middleware"
 	"dz7/pkg/jwt"
 	"dz7/pkg/req"
 	"dz7/pkg/res"
@@ -58,7 +59,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	res.Json(w, map[string]string{"token": token}, http.StatusOK)
 }
 func (h *AuthHandler) Me(w http.ResponseWriter, r *http.Request) {
-	phone, ok := r.Context().Value("phone").(string)
+	phone, ok := r.Context().Value(middleware.PhoneKey).(string)
 	if !ok {
 		res.Json(w, "Unauthorized", http.StatusUnauthorized)
 		return
