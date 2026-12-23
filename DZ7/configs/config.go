@@ -16,6 +16,11 @@ type CodeConfig struct {
 	APIKey string
 }
 
+type OrderConfig struct {
+	DSN string
+	JWT string
+}
+
 func LoadAuthConfig() *AuthConfig {
 	_ = godotenv.Load()
 
@@ -32,5 +37,14 @@ func LoadCodeConfig() *CodeConfig {
 	return &CodeConfig{
 		DSN:    os.Getenv("CODE_DSN"),
 		APIKey: os.Getenv("API_KEY"),
+	}
+}
+
+func LoadOrderConfig() *OrderConfig {
+	_ = godotenv.Load()
+
+	return &OrderConfig{
+		DSN: os.Getenv("ORDER_DSN"),
+		JWT: os.Getenv("JWT"),
 	}
 }
