@@ -17,25 +17,31 @@ type OrderHandler struct {
 	orders *service.OrderService
 }
 
-type createOrderRequest struct {
+type orderItem struct {
 	ProductID int64 `json:"productId" validate:"gt=0"`
 	Quantity  int   `json:"quantity" validate:"gt=0"`
 }
 
+type createOrderRequest struct {
+	Items []orderItem `json:"items" validate:"min=1,unique=ProductID,dive"`
+}
+
 type orderResponse struct {
-	ID        uint      `json:"id"`
-	ProductID int64     `json:"productId"`
-	Quantity  int       `json:"quantity"`
-	Status    string    `json:"status"`
-	CreatedAt time.Time `json:"createdAt"`
-	UpdatedAt time.Time `json:"updatedAt"`
+	ID        uint        `json:"id"`
+	Items     []orderItem `json:"items"`
+	Status    string      `json:"status"`
+	CreatedAt time.Time   `json:"createdAt"`
+	UpdatedAt time.Time   `json:"updatedAt"`
 }
 
 func response(order *models.Order) orderResponse {
+	items := make([]orderItem, len(order.Items))
+	for i, item := range order.Items {
+		items[i] = orderItem{ProductID: item.ProductID, Quantity: item.Quantity}
+	}
 	return orderResponse{
 		ID:        order.ID,
-		ProductID: order.ProductID,
-		Quantity:  order.Quantity,
+		Items:     items,
 		Status:    order.Status,
 		CreatedAt: order.CreatedAt,
 		UpdatedAt: order.UpdatedAt,
@@ -45,9 +51,9 @@ func response(order *models.Order) orderResponse {
 func NewOrderHandler(orders *service.OrderService, tokens *jwt.JWT) http.Handler {
 	h := &OrderHandler{orders: orders}
 	router := http.NewServeMux()
-	router.HandleFunc("POST /orders", withPhone(h.Create))
-	router.HandleFunc("GET /orders/{id}", withPhone(h.GetByID))
-	router.HandleFunc("GET /orders", withPhone(h.History))
+	router.HandleFunc("POST /order", withPhone(h.Create))
+	router.HandleFunc("GET /order/{id}", withPhone(h.GetByID))
+	router.HandleFunc("GET /my-orders", withPhone(h.History))
 	return middleware.AuthMiddleware(tokens)(router)
 }
 
@@ -67,7 +73,11 @@ func (h *OrderHandler) Create(w http.ResponseWriter, r *http.Request, phone stri
 	if err != nil {
 		return
 	}
-	order, err := h.orders.Create(r.Context(), phone, body.ProductID, body.Quantity)
+	items := make([]models.OrderItem, len(body.Items))
+	for i, item := range body.Items {
+		items[i] = models.OrderItem{ProductID: item.ProductID, Quantity: item.Quantity}
+	}
+	order, err := h.orders.Create(r.Context(), phone, items)
 	if err != nil {
 		res.Json(w, "Failed to create order", http.StatusInternalServerError)
 		return

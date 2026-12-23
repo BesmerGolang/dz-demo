@@ -14,12 +14,11 @@ func NewOrderService(repo *repository.OrderRepo) *OrderService {
 	return &OrderService{repo: repo}
 }
 
-func (s *OrderService) Create(ctx context.Context, phone string, productID int64, quantity int) (*models.Order, error) {
+func (s *OrderService) Create(ctx context.Context, phone string, items []models.OrderItem) (*models.Order, error) {
 	order := &models.Order{
-		PhoneNumber: phone,
-		ProductID:   productID,
-		Quantity:    quantity,
-		Status:      "created",
+		User:   models.User{PhoneNumber: phone},
+		Items:  items,
+		Status: "created",
 	}
 	if err := s.repo.Create(ctx, order); err != nil {
 		return nil, err

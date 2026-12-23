@@ -2,7 +2,6 @@ package main
 
 import (
 	"dz7/OrderService/handlers"
-	"dz7/OrderService/models"
 	"dz7/OrderService/repository"
 	"dz7/OrderService/service"
 	config "dz7/configs"
@@ -20,7 +19,7 @@ func main() {
 	}
 
 	database := db.Connect(cfg.DSN)
-	if err := database.AutoMigrate(&models.Order{}); err != nil {
+	if err := repository.Migrate(database); err != nil {
 		log.Fatal("Order migration failed: ", err)
 	}
 
